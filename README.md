@@ -61,6 +61,16 @@ Stop the Docker setup with `docker compose down`.
   Open-Meteo), which threads handle well. Scaling to several containers would mean switching
   `CACHES` to Redis, a settings-only change.
 
+## Risk rules
+
+Implemented in `backend/planner/domain/risk.py` as data (threshold and load-rule tables), not scattered
+conditionals. Decisions where the brief is ambiguous:
+
+- **Band edges:** bands are continuous and each lower bound is inclusive, so 25 mph is Moderate and
+  0.25 in/hr of rain is High. The brief writes the top rain and snow bands as "> 1.00" and "> 3.0", so
+  exactly 1.00 in/hr of rain and 3.0 in/hr of snow stay Severe.
+- **Load rules** only ever raise the wind level; the worst of wind, rain and snow is the checkpoint's risk.
+
 ## Configuration
 
 See `.env.example`. The backend reads its settings from environment variables. `VITE_API_URL` is baked into the
