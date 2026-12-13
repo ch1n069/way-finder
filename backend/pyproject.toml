@@ -1,0 +1,11 @@
+[project]
+name = "truck-routing-api"
+version = "0.1.0"
+description = "Weather-aware truck routing API"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.4",
+    "django-cors-headers>=4.9.0",
+    "gunicorn>=27.0.1",
+    "requests>=2.34.2",
+]
