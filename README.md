@@ -40,6 +40,7 @@ Backend:
 ```bash
 cd backend
 DJANGO_DEBUG=1 uv run python manage.py test
+uv run ruff check . && uv run ruff format --check .
 ```
 
 Frontend (lint, then typecheck and production build):
@@ -51,6 +52,14 @@ npm run build
 ```
 
 Stop the Docker setup with `docker compose down`.
+
+## Architecture notes
+
+- **No database.** Every trip plan is computed on request; nothing about users or trips is stored.
+- **In-memory cache** for upstream responses (routes, forecasts, place search). Gunicorn runs one worker
+  with 8 threads so every request shares that cache; the work is I/O-bound (waiting on Valhalla and
+  Open-Meteo), which threads handle well. Scaling to several containers would mean switching
+  `CACHES` to Redis, a settings-only change.
 
 ## Configuration
 

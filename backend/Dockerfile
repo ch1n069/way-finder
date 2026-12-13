@@ -19,4 +19,6 @@ RUN useradd --create-home app
 USER app
 
 EXPOSE 8000
-CMD ["sh", "-c", "gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 60"]
+# One process so every request shares the in-memory upstream cache; threads cover the
+# I/O-bound waits on Valhalla and Open-Meteo.
+CMD ["sh", "-c", "gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 8 --timeout 60"]
