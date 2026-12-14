@@ -180,6 +180,26 @@ one only matters when every earlier one ties:
 - The recommendation states the deciding criterion with numbers, e.g. "Fewer Severe miles than Route C
   (0 vs 350 mi)." If every route has No Travel miles, it also warns that no route avoids them.
 
+## Trip planning
+
+`backend/planner/services.py` joins the steps above for one trip:
+
+1. Up to 3 routes from Valhalla, named **A, B, C** in the order Valhalla prefers them.
+2. Checkpoints every 10, 25 or 50 mi on each route, each with its ETA.
+3. The corridor cells around all routes.
+4. **One weather fetch** for every checkpoint and cell: 49 hourly forecasts from the departure hour.
+5. Each checkpoint takes the forecast for the **hour nearest its ETA** (departure 14:45 → the 15:00
+   forecast) and is classified with the load rules. Its risk applies to the miles it covers.
+6. Each route is summarised (miles per level, average risk) and the routes are ranked.
+7. Each cell gets 49 hourly risk levels, so the heatmap slider never needs another request.
+
+- **No weather data** (Open-Meteo has a gap, or an ETA falls past hour 48) is never treated as Low. Those
+  miles are reported as "no data", left out of the risk summary, and the trip gets a warning. A route with
+  no data at all is an upstream error.
+- Route lines are sent for drawing with a point every 0.1 mi (about 4,000 points for an 800 mi route
+  instead of about 10,000); checkpoints are placed on the full-detail line.
+- Denver → Dallas: about 3.4 s for a new trip (Valhalla, then Open-Meteo), about 0.1 s when repeated.
+
 ## Configuration
 
 See `.env.example`. The backend reads its settings from environment variables. `VITE_API_URL` is baked into the
