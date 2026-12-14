@@ -43,7 +43,7 @@ black, isort, flake8 (with bugbear) and mypy. Config lives in `pyproject.toml` (
 
 ```bash
 cd backend
-make unittests   # pytest with a coverage report
+make unittests   # pytest with a coverage report; fails below 95% (99% today)
 make lint        # black --check, isort --check, flake8, mypy
 make format      # isort + black
 make test        # lint, then unittests
@@ -51,15 +51,30 @@ make test        # lint, then unittests
 
 Tests live in `backend/tests/`: `unit/` for the pure domain logic, `integration/` for requests through Django.
 
-Frontend (lint, then typecheck and production build):
+Frontend (lint, Vitest, then typecheck and production build):
 
 ```bash
 cd frontend
 npm run lint
+npm test
 npm run build
 ```
 
 Stop the Docker setup with `docker compose down`.
+
+### CI
+
+`.github/workflows/checks.yml` runs on every pull request into `main` and every push to `main`, with three
+jobs in parallel:
+
+| Job | Runs |
+|---|---|
+| backend | `uv sync --locked` (fails if `uv.lock` is out of date), `make lint`, `make unittests` |
+| frontend | `npm ci`, `npm run lint`, `npm test`, `npm run build` on Node 22, as in the Dockerfile |
+| docker | `docker compose build` and `up --wait`, then checks that gunicorn answers `/api/health` and nginx serves the app |
+
+The tests never call Valhalla, Open-Meteo or Photon (they are faked), so CI does not depend on those
+services being up.
 
 ## Architecture notes
 
