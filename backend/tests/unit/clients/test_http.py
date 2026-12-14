@@ -41,9 +41,10 @@ def test_get_sends_query_parameters():
             "Svc: HTTP 400: start_hour out of range",
         ),
         ({"error_code": 171, "error": "No suitable edges"}, "Svc: HTTP 400: No suitable edges"),
+        ({"message": "q parameter is required"}, "Svc: HTTP 400: q parameter is required"),
         ({"error": True}, "Svc: HTTP 400"),
     ],
-    ids=["open-meteo-reason", "valhalla-error", "no-detail"],
+    ids=["open-meteo-reason", "valhalla-error", "photon-message", "no-detail"],
 )
 def test_error_message_includes_the_services_explanation(body, message):
     with pytest.raises(UpstreamError) as raised:
