@@ -40,3 +40,7 @@ line_length = 100
 source = ["config", "planner"]
 branch = true
 omit = ["config/wsgi.py", "config/settings_test.py"]
+
+[tool.coverage.report]
+# CI fails if total coverage drops below this; it is 99% today.
+fail_under = 95
