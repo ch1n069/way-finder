@@ -29,3 +29,7 @@ VALHALLA_DENVER_DALLAS = [
 OPEN_METEO_THREE_POINTS = json.loads((FIXTURES_DIR / "open_meteo_three_points.json").read_text())[
     "response"
 ]
+
+# Real Photon search for "paris" (10 results: France and several US states, one place listed twice),
+# trimmed to the properties the client reads.
+PHOTON_PARIS = json.loads((FIXTURES_DIR / "photon_paris.json").read_text())["response"]
