@@ -126,8 +126,9 @@ to change it). It turns what the user types into coordinates for the origin and 
 - **Photon, not Nominatim:** both search OpenStreetMap, the map Valhalla routes on, but Nominatim's usage
   policy forbids search-as-you-type. Photon is built for it and needs no key.
 - **Worldwide search.** Valhalla and Open-Meteo both work worldwide, so no country is filtered out. Each
-  result is labelled "name, street, city, state, country" so places that share a name can be told apart
-  ("Paris, Texas, United States" vs "Paris, Île-de-France, France"). Names come back in English.
+  result is labelled "name, street, city, county, state, country" so places that share a name can be told
+  apart ("Paris, Lamar, Texas, United States" vs "Paris, Île-de-France, France"). The county matters: Ohio
+  alone has several Jackson Townships. Names come back in English.
 - Up to **5 places**, best match first. Photon often lists one place twice (a city and its boundary); those
   are dropped by label. Queries under 2 characters return nothing without a request.
 - Each search is **cached for a day**, ignoring case and extra spaces. A search with no match is cached too;
