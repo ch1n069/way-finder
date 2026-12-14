@@ -53,6 +53,15 @@ def geocode(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"places": [place_json(place) for place in places]})
 
 
+# What users see when an upstream fails; the details go to the log, not to the browser.
+UNAVAILABLE = {
+    "Valhalla": "The routing service is unavailable right now.",
+    "Open-Meteo": "The weather service is unavailable right now.",
+    "Photon": "Place search is unavailable right now.",
+}
+
+
 def _upstream_failed(error: UpstreamError) -> JsonResponse:
     logger.warning("upstream failure: %s (status %s)", error, error.status)
-    return JsonResponse({"error": f"{error}. Please try again shortly."}, status=502)
+    message = UNAVAILABLE.get(error.service, "An outside service is unavailable right now.")
+    return JsonResponse({"error": f"{message} Please try again shortly."}, status=502)
