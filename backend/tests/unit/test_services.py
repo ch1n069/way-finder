@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from math import floor
 
 import pytest
 
@@ -7,7 +8,7 @@ from planner.clients.valhalla import parse_routes
 from planner.domain.corridor import corridor_cells
 from planner.domain.geo import cumulative_miles
 from planner.domain.models import RiskLevel, Route, Weather
-from planner.services import HEATMAP_HOURS, TripRequest, plan_trip
+from planner.services import FETCH_HOURS, HEATMAP_HOURS, TripRequest, plan_trip
 from tests.fixtures import VALHALLA_DENVER_DALLAS_RESPONSE
 
 DEPARTURE = datetime(2026, 12, 15, 14, 45, tzinfo=UTC)
@@ -54,14 +55,25 @@ class FakeWeather:
         return [[self.conditions(point, hour) for hour in range(hours)] for point in points]
 
 
-def plan(*routes, conditions=lambda point, hour: CALM, load_lb=20_000, interval=25):
+def plan(
+    *routes, conditions=lambda point, hour: CALM, load_lb=20_000, interval=25, departure=DEPARTURE
+):
     weather = FakeWeather(conditions)
-    trip = TripRequest(ORIGIN, DESTINATION, DEPARTURE, load_lb, interval)
+    trip = TripRequest(ORIGIN, DESTINATION, departure, load_lb, interval)
     return plan_trip(trip, FakeRouting(*routes), weather), weather
 
 
 def wind(mph):
     return Weather(wind_mph=mph, rain_in_hr=0, snow_in_hr=0)
+
+
+def rain(inches):
+    return Weather(wind_mph=5, rain_in_hr=inches, snow_in_hr=0)
+
+
+def stamped(point, hour):
+    """Every value is the hour's index, so the result shows which hour each one came from."""
+    return Weather(wind_mph=hour, rain_in_hr=hour, snow_in_hr=hour)
 
 
 class TestWeatherRequest:
@@ -72,25 +84,39 @@ class TestWeatherRequest:
         checkpoints = sum(len(r.checkpoints) for r in result.routes)
         assert len(request["points"]) == checkpoints + len(result.heatmap)
 
-    def test_starts_at_the_departure_hour_and_covers_48_hours_after_it(self):
+    def test_starts_at_the_departure_hour_and_covers_rain_during_hour_48(self):
         result, weather = plan(STRAIGHT)
 
         assert weather.requests[0]["start"] == START
-        assert weather.requests[0]["hours"] == HEATMAP_HOURS == 49
+        # Rain during hour 48 is stamped hour 49, so 50 hours are fetched for a 49-hour slider.
+        assert (HEATMAP_HOURS, FETCH_HOURS) == (49, 50)
+        assert weather.requests[0]["hours"] == FETCH_HOURS
         assert result.heatmap_start == START
 
 
 class TestCheckpoints:
-    def test_each_checkpoint_gets_the_forecast_for_the_hour_nearest_its_eta(self):
-        # The wind speed is the hour number, so it shows which hour was picked.
-        result, _ = plan(STRAIGHT, conditions=lambda point, hour: wind(hour))
+    def test_wind_from_the_nearest_hour_rain_and_snow_from_the_hour_they_fall_in(self):
+        result, _ = plan(STRAIGHT, conditions=stamped)
 
         for rated in result.routes[0].checkpoints:
             hours_after_start = (rated.checkpoint.eta - START) / timedelta(hours=1)
             assert rated.weather.wind_mph == round(hours_after_start)
-        # Departure 14:45 is nearest 15:00 (hour 1); arrival ~3.5 h later, 18:17, is nearest 18:00.
-        assert result.routes[0].checkpoints[0].weather.wind_mph == 1
-        assert result.routes[0].checkpoints[-1].weather.wind_mph == 4
+            assert rated.weather.rain_in_hr == floor(hours_after_start) + 1
+            assert rated.weather.snow_in_hr == floor(hours_after_start) + 1
+        # Departure 14:45: wind nearest 15:00 (hour 1); rain 14:00-15:00, stamped 15:00 (hour 1).
+        # Arrival ~18:17: wind nearest 18:00 (hour 4); rain 18:00-19:00, stamped 19:00 (hour 5).
+        first, last = result.routes[0].checkpoints[0], result.routes[0].checkpoints[-1]
+        assert (first.weather.wind_mph, first.weather.rain_in_hr) == (1, 1)
+        assert (last.weather.wind_mph, last.weather.rain_in_hr) == (4, 5)
+
+    def test_a_storm_in_the_hour_the_truck_passes_is_seen(self):
+        # 0.6 in of rain from 14:00 to 15:00 (stamped 15:00); the truck sets off at 14:20.
+        def storm(point, hour):
+            return rain(0.6) if hour == 1 else CALM
+
+        result, _ = plan(STRAIGHT, conditions=storm, departure=START + timedelta(minutes=20))
+
+        assert result.routes[0].checkpoints[0].risk == RiskLevel.SEVERE
 
     @pytest.mark.parametrize(
         ("load_lb", "level"), [(30_000, RiskLevel.HIGH), (45_000, RiskLevel.SEVERE)]
@@ -101,7 +127,7 @@ class TestCheckpoints:
         assert {r.risk for r in result.routes[0].checkpoints} == {level}
         assert {risk for cell in result.heatmap for risk in cell.risk} == {level}
 
-    def test_checkpoints_past_hour_48_have_no_data(self):
+    def test_checkpoints_past_the_forecast_have_no_data(self):
         slow = route(ORIGIN, DESTINATION, mph=3)  # ~70 hours
 
         result, _ = plan(slow)
@@ -110,7 +136,8 @@ class TestCheckpoints:
             (r.checkpoint.eta - START) / timedelta(hours=1) for r in result.routes[0].checkpoints
         ]
         risks = [r.risk for r in result.routes[0].checkpoints]
-        assert risks == [None if round(h) > 48 else RiskLevel.LOW for h in etas]
+        # The rain for an ETA in hour 49 would be stamped hour 50, which is not fetched.
+        assert risks == [None if h >= 49 else RiskLevel.LOW for h in etas]
         assert None in risks
 
 
@@ -189,10 +216,21 @@ class TestHeatmap:
             assert cell.risk[10] == RiskLevel.SEVERE
             assert set(cell.risk[:10] + cell.risk[11:]) == {RiskLevel.LOW}
 
+    def test_each_slider_hour_has_its_wind_and_the_rain_falling_during_it(self):
+        result, _ = plan(STRAIGHT, conditions=lambda point, hour: rain(0.6) if hour == 11 else CALM)
+
+        # Rain stamped hour 11 fell during hour 10.
+        for cell in result.heatmap:
+            assert cell.risk[10] == RiskLevel.SEVERE
+            assert set(cell.risk[:10] + cell.risk[11:]) == {RiskLevel.LOW}
+
     def test_missing_forecasts_stay_none_in_the_heatmap(self):
         result, _ = plan(STRAIGHT, conditions=lambda point, hour: None if hour == 3 else CALM)
 
-        assert all(cell.risk[3] is None for cell in result.heatmap)
+        # A missing hour 3 lacks wind for slider hour 3 and rain for slider hour 2.
+        for cell in result.heatmap:
+            assert cell.risk[2] is None and cell.risk[3] is None
+            assert cell.risk[4] == RiskLevel.LOW
 
 
 def test_real_denver_dallas_routes_in_calm_weather_recommend_the_fastest():

@@ -1,13 +1,18 @@
 """Planning a trip: routes, weather at each checkpoint's ETA, risk, the recommendation and the heatmap.
 
 `plan_trip` only joins the domain functions and the upstream clients; each step lives where it is tested.
-Weather for the checkpoints and the heatmap comes from one batched fetch: every point gets 49 hourly
-forecasts from the departure hour, which covers both the checkpoint ETAs and the 0–48 h slider.
+Weather for the checkpoints and the heatmap comes from one batched fetch of hourly forecasts from the
+departure hour, which covers both the checkpoint ETAs and the 0–48 h slider.
+
+Open-Meteo stamps each hour with a time: wind is the value at that time, but rain and snowfall are the
+total for the hour *before* it ("15:00 rain" fell from 14:00 to 15:00). So the weather at a moment takes
+wind from the nearest hour and rain and snow from the hour that ends next.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from math import floor
 from string import ascii_uppercase
 from typing import Protocol
 
@@ -20,6 +25,7 @@ from planner.domain.ranking import Ranking, RiskSegment, RouteAssessment, assess
 from planner.domain.risk import classify
 
 HEATMAP_HOURS = 49  # hour 0 (departure) to hour 48
+FETCH_HOURS = HEATMAP_HOURS + 1  # rain during hour 48 is stamped hour 49
 DRAWN_POINT_GAP_MILES = (
     0.1  # route lines sent for drawing: about 4,000 points per 800 mi instead of 10,000
 )
@@ -92,7 +98,7 @@ def plan_trip(trip: TripRequest, routing: RouteProvider, weather: WeatherProvide
     start = trip.departure.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     points = [(c.lat, c.lon) for route_checkpoints in checkpoints for c in route_checkpoints]
     points += [(cell.lat, cell.lon) for cell in cells]
-    series = iter(weather.hourly_weather(points, start, HEATMAP_HOURS))
+    series = iter(weather.hourly_weather(points, start, FETCH_HOURS))
 
     planned = []
     for index, (route, route_checkpoints) in enumerate(zip(routes, checkpoints, strict=True)):
@@ -103,10 +109,13 @@ def plan_trip(trip: TripRequest, routing: RouteProvider, weather: WeatherProvide
             rated.append(CheckpointRisk(checkpoint, conditions, risk))
         planned.append(_planned_route(ascii_uppercase[index], route, rated))
 
-    heatmap = [
-        HeatCell(cell, [None if w is None else classify(w, trip.load_lb) for w in next(series)])
-        for cell in cells
-    ]
+    heatmap = []
+    for cell in cells:
+        forecasts = next(series)
+        hourly = (_conditions(forecasts, hour, hour + 1) for hour in range(HEATMAP_HOURS))
+        heatmap.append(
+            HeatCell(cell, [None if w is None else classify(w, trip.load_lb) for w in hourly])
+        )
     return TripPlan(
         routes=planned,
         ranking=rank([route.assessment for route in planned]),
@@ -122,9 +131,22 @@ def plan_trip(trip: TripRequest, routing: RouteProvider, weather: WeatherProvide
 
 
 def _at_eta(series: Series, start: datetime, eta: datetime) -> Weather | None:
-    """The forecast for the hour nearest `eta`, or None if that hour was not fetched."""
-    hour = round((eta - start) / timedelta(hours=1))
-    return series[hour] if 0 <= hour < len(series) else None
+    """The weather at `eta`: wind from the nearest hour, rain and snow from the hour it falls in."""
+    hours = (eta - start) / timedelta(hours=1)
+    return _conditions(series, round(hours), floor(hours) + 1)
+
+
+def _conditions(series: Series, wind_hour: int, precipitation_hour: int) -> Weather | None:
+    """Wind stamped `wind_hour` with the rain and snow stamped `precipitation_hour`.
+
+    None if either hour was not fetched or has no forecast.
+    """
+    if not (0 <= wind_hour < len(series) and 0 <= precipitation_hour < len(series)):
+        return None
+    wind, precipitation = series[wind_hour], series[precipitation_hour]
+    if wind is None or precipitation is None:
+        return None
+    return Weather(wind.wind_mph, precipitation.rain_in_hr, precipitation.snow_in_hr)
 
 
 def _planned_route(route_id: str, route: Route, rated: list[CheckpointRisk]) -> PlannedRoute:
