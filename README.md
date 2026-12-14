@@ -96,6 +96,28 @@ Implemented in `backend/planner/clients/valhalla.py`, using the public server at
   as "no route" with a reason; any other failure is reported as the routing service being unavailable.
 - Routes are cached in memory for an hour per origin, destination and load; failures are not cached.
 
+## Weather (Open-Meteo)
+
+Implemented in `backend/planner/clients/open_meteo.py`, using the free public API by default
+(`OPEN_METEO_URL` to change it).
+
+- Hourly **wind speed (mph), rain and snowfall (inches in the hour)**: the units the risk table uses, so no
+  conversion is needed.
+- **Rain is Open-Meteo's `rain` + `showers`.** Open-Meteo reports rain from weather fronts and rain from
+  thunderstorms separately; the risk table means both, and thunderstorms are the heaviest rain a truck
+  meets. `precipitation` is not used because it also includes melted snow, which would count snow twice.
+- Every point (checkpoints and heatmap squares) gets one series starting at the **departure hour** and
+  covering at least 49 hours, so the same data serves checkpoint ETAs and the 0–48 h slider.
+- Points are sent in batches of 100 per request. Coordinates are rounded to 0.01° (about 1 km), and each
+  point's series is cached for 30 minutes on its own, so a repeat or overlapping trip only fetches the points
+  it has not seen. Failures are not cached. Denver → Dallas at a 25 mi interval is 277 points: 3 requests,
+  about 1.5 s; the repeat is served from cache.
+- Hours Open-Meteo has no value for come back as "no data" rather than being guessed.
+- **Limits of the free API:** non-commercial use only, and fewer than 10,000 calls a day, 5,000 an hour and
+  600 a minute. Open-Meteo does not document how a request with several locations is counted, which is
+  another reason the cache matters. The forecast reaches about 16 days ahead.
+- **Attribution:** the data is licensed CC BY 4.0; the map credits Open-Meteo.
+
 ## Checkpoints
 
 Implemented in `backend/planner/domain/checkpoints.py` (geometry helpers in `geo.py`).
