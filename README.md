@@ -2,6 +2,9 @@
 
 React + Django app that compares truck routes by weather risk, load weight and travel time.
 
+# Preview 
+<img width="1708" height="1083" alt="image" src="https://github.com/user-attachments/assets/e7341ee3-0da0-4eb8-9b51-4c4f1ae45e33" />
+
 - `backend/`: Django API (Python 3.13, managed with [uv](https://docs.astral.sh/uv/))
 - `frontend/`: React + TypeScript + Vite + Tailwind CSS + Leaflet
 
