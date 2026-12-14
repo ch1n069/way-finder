@@ -34,6 +34,13 @@ class StubSession:
 
     def post(self, url: str, json: Any = None, timeout: Any = None) -> requests.Response:
         self.requests.append({"url": url, "json": json, "timeout": timeout})
+        return self._next()
+
+    def get(self, url: str, params: Any = None, timeout: Any = None) -> requests.Response:
+        self.requests.append({"url": url, "params": params, "timeout": timeout})
+        return self._next()
+
+    def _next(self) -> requests.Response:
         response = self._responses.pop(0)
         if isinstance(response, Exception):
             raise response

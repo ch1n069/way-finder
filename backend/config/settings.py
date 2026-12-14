@@ -57,6 +57,7 @@ CACHES = {
 
 # Upstream services; the defaults are the free public servers.
 VALHALLA_URL = os.environ.get("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
+OPEN_METEO_URL = os.environ.get("OPEN_METEO_URL", "https://api.open-meteo.com")
 
 TIME_ZONE = "UTC"
 USE_TZ = True

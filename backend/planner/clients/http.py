@@ -1,5 +1,6 @@
 """What every upstream client shares: a session, timeouts and the errors callers handle."""
 
+from collections.abc import Callable
 from typing import Any
 
 import requests
@@ -34,8 +35,17 @@ def new_session() -> requests.Session:
 
 def post_json(session: requests.Session, service: str, url: str, payload: Any) -> Any:
     """POST JSON and return the decoded body; any failure becomes UpstreamError."""
+    return _decoded(service, lambda: session.post(url, json=payload, timeout=TIMEOUT_S))
+
+
+def get_json(session: requests.Session, service: str, url: str, params: dict[str, str]) -> Any:
+    """GET with query parameters and return the decoded body; any failure becomes UpstreamError."""
+    return _decoded(service, lambda: session.get(url, params=params, timeout=TIMEOUT_S))
+
+
+def _decoded(service: str, send: Callable[[], requests.Response]) -> Any:
     try:
-        response = session.post(url, json=payload, timeout=TIMEOUT_S)
+        response = send()
     except requests.RequestException as error:
         raise UpstreamError(service, f"request failed: {error}") from error
     try:
@@ -43,7 +53,19 @@ def post_json(session: requests.Session, service: str, url: str, payload: Any) -
     except ValueError:
         body = None
     if not response.ok:
-        raise UpstreamError(service, f"HTTP {response.status_code}", response.status_code, body)
+        message = f"HTTP {response.status_code}"
+        if detail := _error_detail(body):
+            message += f": {detail}"
+        raise UpstreamError(service, message, response.status_code, body)
     if body is None:
         raise UpstreamError(service, "response is not JSON", response.status_code)
     return body
+
+
+def _error_detail(body: Any) -> str | None:
+    """The service's own explanation, if it gave one (Open-Meteo: "reason", Valhalla: "error")."""
+    if isinstance(body, dict):
+        for field in ("reason", "error"):
+            if isinstance(body.get(field), str):
+                return body[field]
+    return None
