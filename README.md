@@ -206,6 +206,76 @@ one only matters when every earlier one ties:
   instead of about 10,000); checkpoints are placed on the full-detail line.
 - Denver → Dallas: about 3.4 s for a new trip (Valhalla, then Open-Meteo), about 0.1 s when repeated.
 
+## API
+
+Plain Django views returning JSON (`backend/planner/views.py`); request checking and the response shape
+live in `backend/planner/api.py`. Responses are gzipped when the browser accepts it.
+
+### `POST /api/trips/plan`
+
+```json
+{
+  "origin": { "lat": 39.74, "lon": -104.99 },
+  "destination": { "lat": 32.78, "lon": -96.8 },
+  "departure": "2026-12-15T08:00:00-07:00",
+  "load_lb": 40000,
+  "interval_miles": 25
+}
+```
+
+| Field | Rule |
+|---|---|
+| `origin`, `destination` | `lat` −90 to 90, `lon` −180 to 180; at least 1 mi apart |
+| `departure` | ISO 8601 **with a time zone offset** (or `Z`), from 1 hour ago to 7 days ahead |
+| `load_lb` | 0 to 200,000 |
+| `interval_miles` | 10, 25 or 50 |
+
+The response (abbreviated). Risk levels are numbers 0–4, named by `risk_levels`; `miles_by_level` is
+indexed the same way.
+
+```json
+{
+  "risk_levels": ["Low", "Moderate", "High", "Severe", "No Travel"],
+  "routes": [{
+    "id": "A", "length_miles": 882.2, "duration_s": 46872,
+    "miles_by_level": [800.2, 57.0, 25.0, 0, 0], "average_risk": 0.12, "no_data_miles": 0,
+    "path": [[39.74, -104.99], "..."],
+    "checkpoints": [{
+      "mile": 25.0, "lat": 39.43, "lon": -104.87, "eta": "2026-12-15T15:31:00+00:00", "covers_miles": 25.0,
+      "weather": { "wind_mph": 12.3, "rain_in_hr": 0.0, "snow_in_hr": 0.0 }, "risk": 0
+    }]
+  }],
+  "ranking": ["B", "A", "C"],
+  "recommendation": { "route_id": "B", "reason": "Fewer High miles than Route A (0 vs 25 mi).", "warning": null },
+  "heatmap": {
+    "start": "2026-12-15T15:00:00+00:00", "hours": 49,
+    "cells": [{ "south": 32.0, "west": -97.5, "north": 32.5, "east": -97.0, "risk": [0, 0, 1, "... 49 values"] }]
+  },
+  "warnings": []
+}
+```
+
+`weather` and `risk` are `null` where there is no forecast. A cell's `risk[h]` is slider hour `h`
+(`start` + h hours).
+
+### `GET /api/geocode?q=paris`
+
+`{"places": [{"label": "Paris, Lamar, Texas, United States", "lat": 33.66, "lon": -95.56}, ...]}`: up to 5,
+best first; `q` is at most 200 characters, and under 2 returns no places.
+
+### Errors
+
+| Status | When | Body |
+|---|---|---|
+| 400 | A field is missing or invalid | `{"errors": {"load_lb": "Must be between 0 and 200,000 lb."}}`, one entry per bad field |
+| 405 | Wrong method (GET on plan, POST on geocode) | |
+| 422 | No road route: water in the way, no road nearby, or the trip is over ~930 mi | `{"error": "No road route connects the origin and destination."}` |
+| 502 | Valhalla, Open-Meteo or Photon failed | `{"error": "Open-Meteo: HTTP 503. Please try again shortly."}` |
+
+No CSRF token is needed: the API uses no cookies or logins, so Django's CSRF middleware is not enabled.
+Each request gets its own HTTP session to the upstream services, because `requests.Session` is not
+thread-safe and gunicorn runs 8 threads.
+
 ## Configuration
 
 See `.env.example`. The backend reads its settings from environment variables. `VITE_API_URL` is baked into the
