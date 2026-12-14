@@ -8,7 +8,7 @@ React + Django app that compares truck routes by weather risk, load weight and t
 - `backend/`: Django API (Python 3.13, managed with [uv](https://docs.astral.sh/uv/))
 - `frontend/`: React + TypeScript + Vite + Tailwind CSS + Leaflet
 
-**Live demo:** https://way-finder-1.onrender.com (API: https://136-108-228-92.sslip.io/api/health)
+**Live demo:** https://way-finder-1.onrender.com (API: *******)
 
 ## Run with Docker
 
