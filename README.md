@@ -79,6 +79,19 @@ conditionals. Decisions where the brief is ambiguous:
   exactly 1.00 in/hr of rain and 3.0 in/hr of snow stay Severe.
 - **Load rules** only ever raise the wind level; the worst of wind, rain and snow is the checkpoint's risk.
 
+## Checkpoints
+
+Implemented in `backend/planner/domain/checkpoints.py` (geometry helpers in `geo.py`).
+
+- A checkpoint every 10 / 25 / 50 miles from the origin, **plus the destination** even when the last gap
+  is shorter. An interval checkpoint within 0.1 mi of the destination is dropped as a duplicate.
+- **ETA** = departure + the driving time to that point, interpolated between route shape points.
+- Each checkpoint's weather stands for the road **centred** on it: half the gap to the previous
+  checkpoint and half to the next. The origin covers the first half-gap and the destination the last, so
+  covered miles add up to the route length and become the Severe / High miles the ranking compares.
+- Distances use Valhalla's Earth radius (6,378,160 m), so they match the route lengths it reports; the
+  mean radius comes out 0.11% short.
+
 ## Route recommendation
 
 Implemented in `backend/planner/domain/ranking.py`. Routes are compared on these criteria in order; a later
