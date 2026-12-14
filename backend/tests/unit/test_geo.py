@@ -9,6 +9,7 @@ from planner.domain.geo import (
     haversine_miles,
     point_at,
     segment_at,
+    thin_points,
 )
 from tests.fixtures import VALHALLA_DENVER_DALLAS as VALHALLA_ROUTES
 
@@ -145,3 +146,36 @@ class TestPointAt:
         cumulative = cumulative_miles(self.POINTS)
 
         assert point_at(self.POINTS, cumulative, cumulative[1]) == pytest.approx((0.0, 1.0))
+
+
+class TestThinPoints:
+    def test_keeps_both_ends_and_drops_points_closer_than_the_gap(self):
+        # About 0.07 mi between neighbours along a meridian.
+        points = [(39.0 + i * 0.001, -105.0) for i in range(11)]
+
+        thinned = thin_points(points, 0.1)
+
+        assert thinned[0] == points[0] and thinned[-1] == points[-1]
+        assert thinned == points[::2]
+
+    def test_every_kept_point_is_at_least_the_gap_from_the_last(self):
+        points = decode_polyline(VALHALLA_ROUTES[0]["shape"])
+
+        thinned = thin_points(points, 0.1)
+
+        gaps = [haversine_miles(a, b) for a, b in zip(thinned, thinned[1:-1])]
+        assert min(gaps) >= 0.1
+
+    def test_a_real_route_keeps_its_length(self):
+        points = decode_polyline(VALHALLA_ROUTES[0]["shape"])
+
+        thinned = thin_points(points, 0.1)
+
+        assert len(thinned) < len(points) / 2
+        assert cumulative_miles(thinned)[-1] == pytest.approx(
+            cumulative_miles(points)[-1], rel=0.005
+        )
+
+    @pytest.mark.parametrize("points", [[], [DENVER], [DENVER, DENVER]])
+    def test_short_lists_are_returned_as_they_are(self, points):
+        assert thin_points(points, 0.1) == points
