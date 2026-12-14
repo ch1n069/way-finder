@@ -40,6 +40,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Lamar",
      "state": "Texas",
      "country": "United States",
      "osm_value": "town"
@@ -56,6 +57,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Bourbon",
      "state": "Kentucky",
      "country": "United States",
      "osm_value": "city"
@@ -89,6 +91,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Logan",
      "state": "Arkansas",
      "country": "United States",
      "osm_value": "town"
@@ -105,6 +108,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Edgar",
      "state": "Illinois",
      "country": "United States",
      "osm_value": "town"
@@ -121,6 +125,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Henry",
      "state": "Tennessee",
      "country": "United States",
      "osm_value": "city"
@@ -137,6 +142,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Oxford",
      "state": "Maine",
      "country": "United States",
      "osm_value": "town"
@@ -153,6 +159,7 @@
     "type": "Feature",
     "properties": {
      "name": "Paris",
+     "county": "Oneida",
      "state": "New York",
      "country": "United States",
      "osm_value": "village"
