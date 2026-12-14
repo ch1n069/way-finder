@@ -79,6 +79,23 @@ conditionals. Decisions where the brief is ambiguous:
   exactly 1.00 in/hr of rain and 3.0 in/hr of snow stay Severe.
 - **Load rules** only ever raise the wind level; the worst of wind, rain and snow is the checkpoint's risk.
 
+## Routes (Valhalla)
+
+Implemented in `backend/planner/clients/valhalla.py`, using the public server at
+`valhalla1.openstreetmap.de` by default (`VALHALLA_URL` to change it).
+
+- Truck costing with the load converted to metric tons; Valhalla is asked for its route plus 2 alternates.
+- **Fewer than 3 routes** (it happens, e.g. Seattle → Salt Lake City returns 2): the trip is requested
+  again through a detour point on each side of its midpoint, 15% of the trip length away. A detour route
+  is kept only if it shares less than 80% of its road with the routes we have and is at most 1.5× the
+  shortest route's length. If that still leaves fewer than 3, the app shows what it has.
+- **Driving time to every shape point** comes from Valhalla's maneuvers: each maneuver's time is spread
+  over its shape points by distance. This is what checkpoint ETAs are interpolated from.
+- **Limits of the public server:** trips over about 930 miles in a straight line are refused, and there is
+  no uptime guarantee. Unroutable trips (too long, no road near a point, no road connection) are reported
+  as "no route" with a reason; any other failure is reported as the routing service being unavailable.
+- Routes are cached in memory for an hour per origin, destination and load; failures are not cached.
+
 ## Checkpoints
 
 Implemented in `backend/planner/domain/checkpoints.py` (geometry helpers in `geo.py`).

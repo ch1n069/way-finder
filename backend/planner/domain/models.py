@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import IntEnum
 
+from planner.domain.geo import LatLon
+
 
 class RiskLevel(IntEnum):
     """Weather risk at a point, ordered so that comparisons and max() mean "worse"."""
@@ -23,3 +25,13 @@ class Weather:
     wind_mph: float
     rain_in_hr: float
     snow_in_hr: float
+
+
+@dataclass(frozen=True, slots=True)
+class Route:
+    """One driving route, as the routing service planned it."""
+
+    points: list[LatLon]  # the road shape, origin to destination
+    elapsed_s: list[float]  # driving time from the origin to each point
+    length_miles: float
+    duration_s: float
