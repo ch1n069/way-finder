@@ -118,6 +118,23 @@ Implemented in `backend/planner/clients/open_meteo.py`, using the free public AP
   another reason the cache matters. The forecast reaches about 16 days ahead.
 - **Attribution:** the data is licensed CC BY 4.0; the map credits Open-Meteo.
 
+## Place search (Photon)
+
+Implemented in `backend/planner/clients/photon.py`, using the public Photon server by default (`PHOTON_URL`
+to change it). It turns what the user types into coordinates for the origin and destination.
+
+- **Photon, not Nominatim:** both search OpenStreetMap, the map Valhalla routes on, but Nominatim's usage
+  policy forbids search-as-you-type. Photon is built for it and needs no key.
+- **Worldwide search.** Valhalla and Open-Meteo both work worldwide, so no country is filtered out. Each
+  result is labelled "name, street, city, state, country" so places that share a name can be told apart
+  ("Paris, Texas, United States" vs "Paris, Île-de-France, France"). Names come back in English.
+- Up to **5 places**, best match first. Photon often lists one place twice (a city and its boundary); those
+  are dropped by label. Queries under 2 characters return nothing without a request.
+- Each search is **cached for a day**, ignoring case and extra spaces. A search with no match is cached too;
+  failures are not.
+- **Limits:** the public server is for fair use, with no published quota; heavy traffic should use its own
+  Photon server. The data is © OpenStreetMap contributors (ODbL), credited on the map.
+
 ## Checkpoints
 
 Implemented in `backend/planner/domain/checkpoints.py` (geometry helpers in `geo.py`).
