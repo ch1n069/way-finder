@@ -22,3 +22,10 @@ VALHALLA_DENVER_DALLAS = [
         *(alternate["trip"] for alternate in VALHALLA_DENVER_DALLAS_RESPONSE["alternates"]),
     ]
 ]
+
+# Real Open-Meteo hourly forecast for 3 points (Denver, near Dodge City, Dallas): 49 hours from
+# 2026-12-15T14:00 UTC, trimmed to coordinates, units and hourly values
+# (wind, rain, showers, snowfall).
+OPEN_METEO_THREE_POINTS = json.loads((FIXTURES_DIR / "open_meteo_three_points.json").read_text())[
+    "response"
+]
