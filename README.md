@@ -187,13 +187,19 @@ one only matters when every earlier one ties:
 1. Up to 3 routes from Valhalla, named **A, B, C** in the order Valhalla prefers them.
 2. Checkpoints every 10, 25 or 50 mi on each route, each with its ETA.
 3. The corridor cells around all routes.
-4. **One weather fetch** for every checkpoint and cell: 49 hourly forecasts from the departure hour.
-5. Each checkpoint takes the forecast for the **hour nearest its ETA** (departure 14:45 → the 15:00
-   forecast) and is classified with the load rules. Its risk applies to the miles it covers.
+4. **One weather fetch** for every checkpoint and cell: 50 hourly forecasts from the departure hour.
+5. Each checkpoint takes the weather at its ETA (see below) and is classified with the load rules. Its
+   risk applies to the miles it covers.
 6. Each route is summarised (miles per level, average risk) and the routes are ranked.
 7. Each cell gets 49 hourly risk levels, so the heatmap slider never needs another request.
 
-- **No weather data** (Open-Meteo has a gap, or an ETA falls past hour 48) is never treated as Low. Those
+- **Matching forecast hours to a moment.** Open-Meteo stamps each hour with a time: wind is the value at
+  that time, but rain and snowfall are the total for the hour *before* it ("15:00 rain" fell 14:00–15:00).
+  So the weather at an ETA takes wind from the nearest hour and rain and snow from the hour the ETA falls
+  in: a truck passing at 14:20 gets the 14:00 wind and the 14:00–15:00 rain. Slider hour h likewise shows
+  the wind at h and the rain falling during the hour after it, which is why 50 hours are fetched for a
+  49-hour slider.
+- **No weather data** (Open-Meteo has a gap, or an ETA falls past the fetched hours) is never treated as Low. Those
   miles are reported as "no data", left out of the risk summary, and the trip gets a warning. A route with
   no data at all is an upstream error.
 - Route lines are sent for drawing with a point every 0.1 mi (about 4,000 points for an 800 mi route
