@@ -1,0 +1,4 @@
+# Caddy gets and renews a Let's Encrypt certificate for SITE_ADDRESS on its own.
+{$SITE_ADDRESS} {
+	reverse_proxy backend:8000
+}

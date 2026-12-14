@@ -5,6 +5,8 @@ React + Django app that compares truck routes by weather risk, load weight and t
 - `backend/`: Django API (Python 3.13, managed with [uv](https://docs.astral.sh/uv/))
 - `frontend/`: React + TypeScript + Vite + Tailwind CSS + Leaflet
 
+**Live demo:** https://way-finder-1.onrender.com (API: https://136-108-228-92.sslip.io/api/health)
+
 ## Run with Docker
 
 ```bash
@@ -295,3 +297,56 @@ thread-safe and gunicorn runs 8 threads.
 
 See `.env.example`. The backend reads its settings from environment variables. `VITE_API_URL` is baked into the
 frontend when it is built, so it is passed to the frontend Docker build as a build argument.
+
+## Deploying
+
+| Part | Where | How it updates |
+|---|---|---|
+| Frontend | Render static site (`render.yaml`), served from Render's CDN | Every merge to `main` rebuilds it |
+| Backend | One Google Cloud `e2-micro` VM (free tier), `deploy/compose.yml`: gunicorn behind Caddy | By hand, see below |
+
+The backend needs a server with its own IP address. On Render's free plan, Photon refused connections and
+Open-Meteo answered 429 (daily limit), because every Render app shares the same few outgoing IPs. On the VM, only
+our own requests count.
+
+Caddy serves HTTPS on `<ip-with-dashes>.sslip.io` (sslip.io resolves that name to the IP, so no domain is
+needed) and gets and renews the Let's Encrypt certificate itself.
+
+**New server** (Ubuntu 24.04, ports 80 and 443 open):
+
+```bash
+# 2 GB of swap: building the image on 1 GB of RAM needs it
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+curl -fsSL https://get.docker.com | sudo sh
+
+# The repo is private: add ~/.ssh/way_finder.pub as a read-only deploy key on GitHub first
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/way_finder && cat ~/.ssh/way_finder.pub
+GIT_SSH_COMMAND="ssh -i ~/.ssh/way_finder" git clone git@github.com:ch1n069/way-finder.git
+cd way-finder && git config core.sshCommand "ssh -i ~/.ssh/way_finder"
+
+# Settings (see deploy/.env.example); the secret key is generated on the server and never leaves it
+HOST="$(curl -s https://api.ipify.org | tr . -).sslip.io"
+cat > deploy/.env <<EOF
+SITE_ADDRESS=$HOST
+DJANGO_ALLOWED_HOSTS=$HOST,localhost
+CORS_ALLOWED_ORIGINS=https://way-finder-1.onrender.com
+DJANGO_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')
+EOF
+chmod 600 deploy/.env
+
+sudo docker compose -f deploy/compose.yml up -d --build
+curl -s https://$HOST/api/health   # {"status": "ok"}
+```
+
+Then set the static site's `VITE_API_URL` to `https://$HOST` and rebuild it with the build cache cleared.
+
+**Update the backend** after a merge to `main`:
+
+```bash
+cd way-finder && git pull && sudo docker compose -f deploy/compose.yml up -d --build
+```
+
+Free-tier notes: the VM keeps its IP as long as it is not stopped (a stop and start gives it a new IP, and so a
+new address); Google bills nothing for one `e2-micro` with a standard disk up to 30 GB in `us-east1`,
+`us-central1` or `us-west1`.

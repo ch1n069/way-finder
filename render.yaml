@@ -1,22 +1,7 @@
-# Render Blueprint: New → Blueprint in the Render dashboard creates both services from this file.
-# Each service needs the other's URL. If Render adds a suffix to a name because it is taken,
-# fix DJANGO_ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS and VITE_API_URL in the dashboard and redeploy.
+# Render Blueprint for the frontend only: New → Blueprint in the Render dashboard creates the static site.
+# The backend runs on its own server (see deploy/ and "Deploying" in the README): Photon refuses and
+# Open-Meteo rate-limits Render's shared outgoing IPs, so the API cannot run on Render's free plan.
 services:
-  - type: web
-    name: way-finder-api
-    runtime: docker
-    rootDir: backend
-    plan: free  # sleeps after 15 min idle; the first request then takes about a minute
-    region: frankfurt  # next to Valhalla, Photon and Open-Meteo, which every request calls
-    healthCheckPath: /api/health
-    envVars:
-      - key: DJANGO_SECRET_KEY
-        generateValue: true
-      - key: DJANGO_ALLOWED_HOSTS
-        value: way-finder-api.onrender.com
-      - key: CORS_ALLOWED_ORIGINS
-        value: https://way-finder.onrender.com
-
   - type: web
     name: way-finder
     runtime: static
@@ -24,8 +9,8 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     envVars:
-      - key: VITE_API_URL  # baked into the bundle at build time
-        value: https://way-finder-api.onrender.com
+      - key: VITE_API_URL  # baked into the bundle at build time; change it, then clear the build cache
+        value: https://136-108-228-92.sslip.io
       - key: NODE_VERSION
         value: "22"
     routes:
