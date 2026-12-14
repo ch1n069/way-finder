@@ -35,3 +35,12 @@ class Route:
     elapsed_s: list[float]  # driving time from the origin to each point
     length_miles: float
     duration_s: float
+
+
+@dataclass(frozen=True, slots=True)
+class Place:
+    """A place the user can pick as origin or destination."""
+
+    label: str  # e.g. "Paris, Texas, United States"
+    lat: float
+    lon: float
