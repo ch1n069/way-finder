@@ -1,7 +1,7 @@
 """Place search from Photon (https://photon.komoot.io), a search-as-you-type geocoder over OpenStreetMap.
 
-Search is worldwide. Each result is labelled with its region and country, so places that share a name
-("Paris, Texas" and "Paris, Île-de-France") can be told apart.
+Search is worldwide. Each result is labelled with its county, state and country, so places that share a
+name ("Paris, Lamar, Texas" and "Paris, Île-de-France") can be told apart.
 """
 
 from hashlib import sha256
@@ -21,6 +21,7 @@ RESULT_LIMIT = 5
 FETCH_LIMIT = 10
 MIN_QUERY_LENGTH = 2
 CACHE_SECONDS = 24 * 60 * 60  # place names and coordinates rarely change
+LABEL_AREAS = ("city", "county", "state", "country")
 
 
 class PhotonClient:
@@ -58,8 +59,10 @@ def parse_places(body: Any) -> list[Place]:
 
 
 def _label(properties: dict[str, Any]) -> str:
-    """ "Name, house number and street, city, state, country", leaving out missing and repeated parts."""
+    """ "Name, house number and street, city, county, state, country", leaving out missing and repeated parts.
+
+    The county tells apart same-named places in one state (Ohio alone has several Jackson Townships).
+    """
     address = " ".join(str(properties[k]) for k in ("housenumber", "street") if properties.get(k))
-    parts = [properties.get("name"), address, properties.get("city"), properties.get("state")]
-    parts.append(properties.get("country"))
+    parts = [properties.get("name"), address, *(properties.get(k) for k in LABEL_AREAS)]
     return ", ".join(dict.fromkeys(str(part) for part in parts if part))

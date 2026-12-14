@@ -24,16 +24,16 @@ class TestParse:
 
         assert [place.label for place in places] == [
             "Paris, Île-de-France, France",
-            "Paris, Texas, United States",
-            "Paris, Kentucky, United States",
-            "Paris, Arkansas, United States",
-            "Paris, Illinois, United States",
+            "Paris, Lamar, Texas, United States",
+            "Paris, Bourbon, Kentucky, United States",
+            "Paris, Logan, Arkansas, United States",
+            "Paris, Edgar, Illinois, United States",
         ]
 
     def test_coordinates_are_swapped_from_geojson_order(self):
         paris_texas = parse_places(RECORDED)[1]
 
-        assert paris_texas == Place("Paris, Texas, United States", 33.6617962, -95.555513)
+        assert paris_texas == Place("Paris, Lamar, Texas, United States", 33.6617962, -95.555513)
 
     def test_a_place_listed_twice_keeps_its_first_entry(self):
         # Photon lists Paris, France as the city and again as its boundary (with "city": "Paris").
@@ -59,6 +59,21 @@ class TestParse:
             "White House, 1600 Pennsylvania Avenue Northwest, Washington, District of Columbia, "
             "United States"
         )
+
+    def test_same_named_places_in_one_state_stay_apart_by_county(self):
+        body = {
+            "features": [
+                feature(
+                    39.86, -83.07, name="Jackson Township", county="Franklin County", state="Ohio"
+                ),
+                feature(40.22, -84.76, name="Jackson Township", county="Darke", state="Ohio"),
+            ]
+        }
+
+        assert [place.label for place in parse_places(body)] == [
+            "Jackson Township, Franklin County, Ohio",
+            "Jackson Township, Darke, Ohio",
+        ]
 
     def test_results_with_nothing_to_show_are_skipped(self):
         body = {"features": [feature(), feature(name="Nairobi", country="Kenya")]}
