@@ -55,6 +55,9 @@ CACHES = {
     }
 }
 
+# Upstream services; the defaults are the free public servers.
+VALHALLA_URL = os.environ.get("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
+
 TIME_ZONE = "UTC"
 USE_TZ = True
 USE_I18N = False
