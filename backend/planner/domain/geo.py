@@ -68,3 +68,18 @@ def point_at(points: Sequence[LatLon], cumulative: Sequence[float], mile: float)
     i, fraction = segment_at(cumulative, mile)
     (lat1, lon1), (lat2, lon2) = points[i], points[i + 1]
     return lat1 + (lat2 - lat1) * fraction, lon1 + (lon2 - lon1) * fraction
+
+
+def thin_points(points: Sequence[LatLon], min_gap_miles: float) -> list[LatLon]:
+    """The points at least `min_gap_miles` from the previous kept one, plus both ends.
+
+    For drawing: a route's line looks the same on a map with far fewer points.
+    """
+    if len(points) < 2:
+        return list(points)
+    kept = [points[0]]
+    for point in points[1:-1]:
+        if haversine_miles(kept[-1], point) >= min_gap_miles:
+            kept.append(point)
+    kept.append(points[-1])
+    return kept
