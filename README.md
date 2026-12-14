@@ -92,6 +92,19 @@ Implemented in `backend/planner/domain/checkpoints.py` (geometry helpers in `geo
 - Distances use Valhalla's Earth radius (6,378,160 m), so they match the route lengths it reports; the
   mean radius comes out 0.11% short.
 
+## Weather heatmap corridor
+
+Implemented in `backend/planner/domain/corridor.py`.
+
+- The map is split into fixed **0.5° squares** (about 35 × 28 mi in the US). A square is part of the trip
+  corridor when its centre is within **45 mi** of any route; squares shared by several routes appear once.
+- Each square's centre is where its forecast is sampled, and its edges are what the map draws. The three
+  Denver → Dallas routes give 171 squares, which is two batched weather requests.
+- Fixed squares (rather than ones placed per route) mean the same places are asked for on every request,
+  so cached forecasts are reused.
+- The forecast slider's **hour 0 is the departure time**, so the heatmap shows conditions during the trip
+  and lines up with the checkpoint ETAs.
+
 ## Route recommendation
 
 Implemented in `backend/planner/domain/ranking.py`. Routes are compared on these criteria in order; a later
