@@ -63,9 +63,12 @@ def _decoded(service: str, send: Callable[[], requests.Response]) -> Any:
 
 
 def _error_detail(body: Any) -> str | None:
-    """The service's own explanation, if it gave one (Open-Meteo: "reason", Valhalla: "error")."""
+    """The service's own explanation, if it gave one.
+
+    Open-Meteo: "reason", Valhalla: "error", Photon: "message".
+    """
     if isinstance(body, dict):
-        for field in ("reason", "error"):
+        for field in ("reason", "error", "message"):
             if isinstance(body.get(field), str):
                 return body[field]
     return None
