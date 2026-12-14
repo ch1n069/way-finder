@@ -1,6 +1,4 @@
-import json
 from math import pi
-from pathlib import Path
 
 import pytest
 
@@ -12,17 +10,13 @@ from planner.domain.geo import (
     point_at,
     segment_at,
 )
+from tests.fixtures import VALHALLA_DENVER_DALLAS as VALHALLA_ROUTES
 
 DENVER = (39.7392, -104.9903)
 DALLAS = (32.7767, -96.7970)
 
 # Google's documented example: (38.5, -120.2), (40.7, -120.95), (43.252, -126.453) at precision 5.
 GOOGLE_EXAMPLE = "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
-
-
-VALHALLA_ROUTES = json.loads(
-    (Path(__file__).parent.parent / "fixtures" / "valhalla_denver_dallas.json").read_text()
-)["routes"]
 
 
 def approx_points(points):
