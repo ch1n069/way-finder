@@ -99,14 +99,23 @@ class TestPlan:
         assert response.status_code == 422
         assert response.json() == {"error": "No road route connects the origin and destination."}
 
-    @pytest.mark.parametrize("failing", ["routing_error", "weather_error"])
-    def test_an_upstream_failure_is_502(self, client, upstream, failing):
-        setattr(upstream, failing, UpstreamError("Open-Meteo", "HTTP 503"))
+    @pytest.mark.parametrize(
+        ("failing", "service", "message"),
+        [
+            ("routing_error", "Valhalla", "The routing service is unavailable right now."),
+            ("weather_error", "Open-Meteo", "The weather service is unavailable right now."),
+        ],
+    )
+    def test_an_upstream_failure_is_502_with_a_plain_message(
+        self, client, upstream, caplog, failing, service, message
+    ):
+        setattr(upstream, failing, UpstreamError(service, "HTTP 429: limit exceeded"))
 
         response = post_plan(client, trip_body())
 
         assert response.status_code == 502
-        assert response.json() == {"error": "Open-Meteo: HTTP 503. Please try again shortly."}
+        assert response.json() == {"error": f"{message} Please try again shortly."}
+        assert f"{service}: HTTP 429: limit exceeded" in caplog.text  # details stay in the log
 
     def test_only_post_is_allowed(self, client, upstream):
         assert client.get("/api/trips/plan").status_code == 405
@@ -172,6 +181,9 @@ class TestGeocode:
         response = client.get("/api/geocode", {"q": "paris"})
 
         assert response.status_code == 502
+        assert response.json() == {
+            "error": "Place search is unavailable right now. Please try again shortly."
+        }
 
     def test_only_get_is_allowed(self, client, photon):
         assert client.post("/api/geocode").status_code == 405
