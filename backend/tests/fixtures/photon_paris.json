@@ -1,0 +1,170 @@
+{
+ "_source": "Photon /api?q=paris&limit=10&lang=en, trimmed to the properties the client reads (plus osm_value for readability)",
+ "response": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "osm_value": "city"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.3483915,
+      48.8534951
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "city": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "osm_value": "administrative"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.320041,
+      48.8588897
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Texas",
+     "country": "United States",
+     "osm_value": "town"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -95.555513,
+      33.6617962
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Kentucky",
+     "country": "United States",
+     "osm_value": "city"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -84.2492072,
+      38.2132087
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "city": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "osm_value": "administrative"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.320041,
+      48.8588897
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Arkansas",
+     "country": "United States",
+     "osm_value": "town"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -93.7294452,
+      35.2924747
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Illinois",
+     "country": "United States",
+     "osm_value": "town"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -87.6961374,
+      39.611146
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Tennessee",
+     "country": "United States",
+     "osm_value": "city"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -88.3258578,
+      36.3019461
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "Maine",
+     "country": "United States",
+     "osm_value": "town"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -70.5128377,
+      44.2236314
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "name": "Paris",
+     "state": "New York",
+     "country": "United States",
+     "osm_value": "village"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -75.3137775,
+      43.0006253
+     ]
+    }
+   }
+  ]
+ }
+}
