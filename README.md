@@ -285,7 +285,7 @@ best first; `q` is at most 200 characters, and under 2 returns no places.
 | 400 | A field is missing or invalid | `{"errors": {"load_lb": "Must be between 0 and 200,000 lb."}}`, one entry per bad field |
 | 405 | Wrong method (GET on plan, POST on geocode) | |
 | 422 | No road route: water in the way, no road nearby, or the trip is over ~930 mi | `{"error": "No road route connects the origin and destination."}` |
-| 502 | Valhalla, Open-Meteo or Photon failed | `{"error": "Open-Meteo: HTTP 503. Please try again shortly."}` |
+| 502 | Valhalla, Open-Meteo or Photon failed (details go to the server log) | `{"error": "The weather service is unavailable right now. Please try again shortly."}` |
 
 No CSRF token is needed: the API uses no cookies or logins, so Django's CSRF middleware is not enabled.
 Each request gets its own HTTP session to the upstream services, because `requests.Session` is not
