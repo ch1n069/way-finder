@@ -12,12 +12,31 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "ruff>=0.17.7",
+    "black>=26.12.0",
+    "coverage[toml]>=7.18.0",
+    "flake8>=7.5.0",
+    "flake8-bugbear>=26.12.12",
+    "isort>=9.0.2",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
 ]
 
-[tool.ruff]
-line-length = 110
-target-version = "py313"
+[tool.black]
+line-length = 100
+target-version = ["py313"]
 
-[tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "DJ"]
+[tool.isort]
+profile = "black"
+combine_as_imports = true
+default_section = "THIRDPARTY"
+known_django = ["django"]
+known_first_party = ["config", "planner", "tests"]
+sections = ["FUTURE", "STDLIB", "DJANGO", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLDER"]
+line_length = 100
+
+[tool.coverage.run]
+source = ["config", "planner"]
+branch = true
+omit = ["config/wsgi.py", "config/settings_test.py"]

@@ -20,7 +20,7 @@ Backend:
 
 ```bash
 cd backend
-DJANGO_DEBUG=1 uv run python manage.py runserver
+make run/devserver   # or: DJANGO_DEBUG=1 uv run python manage.py runserver
 ```
 
 Frontend (in a second terminal):
@@ -37,11 +37,19 @@ Open http://localhost:5173.
 
 Backend:
 
+Same tooling and `make` targets as the IntellaWaste gts-backend: pytest (pytest-django, pytest-cov),
+black, isort, flake8 (with bugbear) and mypy. Config lives in `pyproject.toml` (black, isort, coverage),
+`setup.cfg` (flake8, mypy) and `pytest.ini`.
+
 ```bash
 cd backend
-DJANGO_DEBUG=1 uv run python manage.py test
-uv run ruff check . && uv run ruff format --check .
+make unittests   # pytest with a coverage report
+make lint        # black --check, isort --check, flake8, mypy
+make format      # isort + black
+make test        # lint, then unittests
 ```
+
+Tests live in `backend/tests/`: `unit/` for the pure domain logic, `integration/` for requests through Django.
 
 Frontend (lint, then typecheck and production build):
 
@@ -70,6 +78,24 @@ conditionals. Decisions where the brief is ambiguous:
   0.25 in/hr of rain is High. The brief writes the top rain and snow bands as "> 1.00" and "> 3.0", so
   exactly 1.00 in/hr of rain and 3.0 in/hr of snow stay Severe.
 - **Load rules** only ever raise the wind level; the worst of wind, rain and snow is the checkpoint's risk.
+
+## Route recommendation
+
+Implemented in `backend/planner/domain/ranking.py`. Routes are compared on these criteria in order; a later
+one only matters when every earlier one ties:
+
+1. Fewest **No Travel** miles (not in the brief's list; added first so a route the rules say not to drive
+   can never beat one that only has Severe miles)
+2. Fewest Severe miles
+3. Fewest High miles
+4. Lowest average risk (levels scored 0 to 4, weighted by miles)
+5. Shortest travel time
+
+- Miles are compared to 0.1 mi and average risk to 0.001, because distances come from interpolating along
+  route shapes. Travel time is compared exactly.
+- Fully tied routes keep the routing service's order.
+- The recommendation states the deciding criterion with numbers, e.g. "Fewer Severe miles than Route C
+  (0 vs 350 mi)." If every route has No Travel miles, it also warns that no route avoids them.
 
 ## Configuration
 
